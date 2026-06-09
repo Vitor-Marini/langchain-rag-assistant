@@ -1,0 +1,12 @@
+from langchain_community.chat_message_histories import RedisChatMessageHistory
+from src.config import REDIS_URL
+
+def get_session_history(session_id: str):
+    """
+    Returns a Redis-backed message history for a given session.
+    """
+    return RedisChatMessageHistory(
+        session_id=session_id,
+        url=REDIS_URL,
+        ttl=1800
+    )

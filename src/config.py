@@ -10,3 +10,6 @@ KB_DOC ="KB.md"
 #Models
 LLM_MODEL = "llama3"
 EMBEDDING_MODEL = "nomic-embed-text"
+
+# Redis Configuration
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")

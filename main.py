@@ -12,6 +12,10 @@ def main():
 
         print("[ System ready! ]\n")
 
+        session_id = input("Digite o ID da sessão (ex: sessao_1): ")
+        if not session_id.strip():
+            session_id = "default_session"
+
         while True:
             question = input("User: ")
             
@@ -20,8 +24,11 @@ def main():
 
             print("\nAI: ",end="",flush=True)
 
-            #Execute RAG
-            answer = rag_system.invoke(question)
+            #Execute RAG with memory
+            answer = rag_system.invoke(
+                {"question": question},
+                config={"configurable": {"session_id": session_id}}
+            )
             print(answer)
             print("-" * 50)
     except Exception as e:

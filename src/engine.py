@@ -1,11 +1,20 @@
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables.history import RunnableWithMessageHistory
+from src.memory import get_session_history
+from operator import itemgetter
 
 def create_ragchain(vector_db,llm):
     "Create main Chain that connect llm to db"
     #modify k to retrive more chunks similar to question
-    retriever = vector_db.as_retriever(search_kwargs={"k": 2})
+    retriever = vector_db.as_retriever(
+    search_type="similarity_score_threshold",
+    search_kwargs={
+        "k": 4,                           #4 chunks
+        "score_threshold": 0.6            
+    }
+)
 
     #Prompt Temaplate:
     template = """
@@ -15,21 +24,27 @@ def create_ragchain(vector_db,llm):
 
     Contexto:
     {context}
-
-    Pergunta:
-    {question}
-
-    Resposta Técnica:
     """
 
-    prompt = ChatPromptTemplate.from_template(template)
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", template),
+        MessagesPlaceholder(variable_name="chat_history"),
+        ("human", "{question}"),
+    ])
     
     #chain using LCEL (LangChain Expression Language
     rag_chain = (
-        {"context": retriever, "question": RunnablePassthrough()}
+        RunnablePassthrough.assign(context=itemgetter("question") | retriever)
         | prompt
         | llm
         | StrOutputParser()
     )
 
-    return rag_chain
+    conversational_rag_chain = RunnableWithMessageHistory(
+        rag_chain,
+        get_session_history,
+        input_messages_key="question",
+        history_messages_key="chat_history"
+    )
+
+    return conversational_rag_chain
